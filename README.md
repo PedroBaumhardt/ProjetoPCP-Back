@@ -99,7 +99,8 @@ uv run alembic upgrade head
 uv run uvicorn app.cmd.api.entrypoint:app --reload
 ```
 
-Docs interativas em `http://localhost:8000/docs`.
+- Docs interativas em `http://localhost:8000/docs`.
+- Postman Collection pronta para importação em `FastAPI_PCP.postman_collection.json`.
 
 ---
 

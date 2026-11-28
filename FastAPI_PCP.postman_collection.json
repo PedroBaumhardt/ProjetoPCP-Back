@@ -1,0 +1,1092 @@
+{
+  "info": {
+    "_postman_id": "c1a2b3c4-d5e6-47f8-9a0b-1c2d3e4f5a6b",
+    "name": "FastAPI PCP - Planejamento e Controle de Produção",
+    "description": "# FastAPI PCP - API de Planejamento e Controle de Produção\n\nAPI REST assíncrona desenvolvida com **FastAPI**, **SQLAlchemy (async)** e **PostgreSQL** para gestão e controle do fluxo produtivo industrial.\n\n---\n\n## 📌 Funcionalidades Principais\n- **Autenticação**: Controle de acesso via token JWT (`/auth/login` e `/auth/signin`).\n- **Importação de Dados**: Carga inicial de arquivos JSON estruturados para recursos, materiais, produtos, estruturas, estoque, pedidos e ordens de produção.\n- **Cadastros e Consultas**: Visualização de recursos produtivos, matérias-primas/componentes, produtos e suas respectivas árvores de componentes (estruturas).\n- **Gestão de Estoque**: Consulta de saldo disponível e adição de estoque.\n- **Pedidos de Venda**: Criação de pedidos com geração automática e vinculação de Ordens de Produção (OP).\n- **Ciclo Completo de OPs**: Sequenciamento em fila de programação com recálculo automático de datas de início/fim previstas, reserva de estoque por lote e consumo no momento do registro da produção.\n\n---\n\n## 🔐 Autenticação e Token JWT\n- A maioria das rotas exige o header `Authorization: Bearer <token>`.\n- Ao executar a requisição **Login** ou **Signin (Cadastro)**, o script de teste desta collection salva automaticamente o token JWT na variável `jwt_token`.\n- Todas as pastas e requisições protegidas herdam a autenticação Bearer configurada na Collection.\n\n---\n\n## 📥 Ordem Recomendada de Importação\nPara garantir a integridade referencial das chaves estrangeiras, importe os arquivos na seguinte sequência:\n1. `recursos` (`POST /import/recursos`)\n2. `materiais` (`POST /import/materiais`)\n3. `produtos` (`POST /import/produtos`) *(cria Produto, Roteiro e Passos)*\n4. `estrutura-produtos` (`POST /import/estrutura-produtos`) *(cria Estrutura e Componentes)*\n5. `estoque` (`POST /import/estoque`)\n6. `pedidos` (`POST /import/pedidos`)\n7. `ordens-producao` (`POST /import/ordens-producao`)\n\n---\n\n## 📦 Envelope Padrão de Resposta\n\n### Sucesso:\n```json\n{\n  \"data\": { ... },\n  \"info\": {\n    \"message\": \"Operação realizada com sucesso\",\n    \"type\": 1\n  },\n  \"error\": false\n}\n```\n\n### Erro:\n```json\n{\n  \"info\": {\n    \"message\": \"Descrição do erro\",\n    \"type\": 0\n  },\n  \"error\": true,\n  \"errors\": [ ... ]\n}\n```",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "URL base da API FastAPI"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string",
+      "description": "Token JWT obtido no Login/Signin (atualizado automaticamente pelos scripts de teste)"
+    },
+    {
+      "key": "material_id",
+      "value": "",
+      "type": "string",
+      "description": "UUID do material para testes de consulta e estoque"
+    },
+    {
+      "key": "resource_id",
+      "value": "",
+      "type": "string",
+      "description": "UUID do recurso produtivo para testes de consulta"
+    },
+    {
+      "key": "product_id",
+      "value": "",
+      "type": "string",
+      "description": "UUID do produto acabado para testes de consulta"
+    },
+    {
+      "key": "product_structure_id",
+      "value": "",
+      "type": "string",
+      "description": "UUID da estrutura de produto para testes de consulta"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string",
+      "description": "UUID do pedido de venda para testes de consulta e alteração"
+    },
+    {
+      "key": "production_order_id",
+      "value": "",
+      "type": "string",
+      "description": "UUID da ordem de produção para testes de ciclo de vida (start, produce, cancel, sequence, priority)"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Autenticação (Auth)",
+      "description": "Endpoints públicos para registro de usuários e obtenção do token JWT de autenticação.",
+      "item": [
+        {
+          "name": "Cadastrar Usuário (Signin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.token) {",
+                  "    pm.collectionVariables.set(\"jwt_token\", responseData.token);",
+                  "    pm.environment.set(\"jwt_token\", responseData.token);",
+                  "    console.log(\"Token JWT atualizado nas variáveis:\", responseData.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pcp.com\",\n  \"password\": \"Admin@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/signin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "signin"
+              ]
+            },
+            "description": "### Registrar Novo Usuário\n\nCria uma nova conta de usuário no sistema e retorna o token de autenticação JWT.\n\n#### Regras de Validação de Senha:\n- Mínimo de 8 caracteres\n- Máximo de 72 bytes (limite do bcrypt)\n- Pelo menos 1 letra maiúscula (`A-Z`)\n- Pelo menos 1 letra minúscula (`a-z`)\n- Pelo menos 1 número (`0-9`)\n- Pelo menos 1 caractere especial (`!@#$%^&*...`)\n\n#### Resposta de Sucesso (200 OK):\n```json\n{\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"info\": {\n    \"message\": \"Cadastro bem sucedido\",\n    \"type\": 1\n  },\n  \"error\": false\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Autenticar Usuário (Login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.token) {",
+                  "    pm.collectionVariables.set(\"jwt_token\", responseData.token);",
+                  "    pm.environment.set(\"jwt_token\", responseData.token);",
+                  "    console.log(\"Token JWT atualizado nas variáveis:\", responseData.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pcp.com\",\n  \"password\": \"Admin@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "### Autenticar Usuário\n\nRealiza o login com email e senha cadastrados previamente e retorna um token JWT de acesso.\n\nO token retornado é capturado automaticamente e inserido na variável `jwt_token` da collection.\n\n#### Resposta de Sucesso (200 OK):\n```json\n{\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"info\": {\n    \"message\": \"Login bem sucedido\",\n    \"type\": 1\n  },\n  \"error\": false\n}\n```"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Importação em Lote (Import)",
+      "description": "Endpoints para carga em lote de dados via upload de arquivos JSON (`multipart/form-data`).\n\n### Ordem de Execução Recomendada:\n1. `/import/recursos`\n2. `/import/materiais`\n3. `/import/produtos`\n4. `/import/estrutura-produtos`\n5. `/import/estoque`\n6. `/import/pedidos`\n7. `/import/ordens-producao`",
+      "item": [
+        {
+          "name": "1. Importar Recursos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/recursos.json",
+                  "description": "Arquivo JSON contendo o array de recursos"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/recursos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "recursos"
+              ]
+            },
+            "description": "### Importar Recursos Produtivos\n\nRealiza o upload do arquivo JSON de recursos produtivos (máquinas, postos manuais, equipes).\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"codigo\": \"R01\",\n    \"descricao\": \"Serra de fita\",\n    \"tipo\": \"maquina\",\n    \"capacidade_horas_dia\": 16.0,\n    \"status\": \"disponivel\"\n  }\n]\n```\n- `codigo`: Padrão `R\\d{2}` (ex: `R01`)\n- `tipo`: `maquina` | `posto_manual` | `equipe`\n- `capacidade_horas_dia`: Número de `> 0` até `24`\n- `status`: `disponivel` | `manutencao` | `inativo`"
+          },
+          "response": []
+        },
+        {
+          "name": "2. Importar Materiais",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/materiais.json",
+                  "description": "Arquivo JSON contendo o array de materiais"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/materiais",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "materiais"
+              ]
+            },
+            "description": "### Importar Materiais e Insumos\n\nRealiza o upload do arquivo JSON de matérias-primas, componentes e embalagens.\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"codigo\": \"M001\",\n    \"descricao\": \"Chapa de aco 2mm\",\n    \"tipo\": \"materia_prima\",\n    \"unidade_medida\": \"M2\",\n    \"prazo_reposicao_dias\": 10\n  }\n]\n```\n- `codigo`: Padrão `M\\d{3}` (ex: `M001`)\n- `tipo`: `materia_prima` | `componente` | `embalagem`\n- `unidade_medida`: `UN` | `KG` | `G` | `M` | `M2` | `L`\n- `prazo_reposicao_dias`: Inteiro `≥ 0` ou `null`"
+          },
+          "response": []
+        },
+        {
+          "name": "3. Importar Produtos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/produtos.json",
+                  "description": "Arquivo JSON contendo o array de produtos com roteiros"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/produtos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "produtos"
+              ]
+            },
+            "description": "### Importar Produtos Acabados e Roteiros\n\nCria simultaneamente o Produto, seu Cabeçalho de Roteiro e a lista de Passos do Roteiro.\n\n*Dependência*: Recursos referenciados já devem ter sido importados.\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"codigo\": \"P001\",\n    \"descricao\": \"Armario de aco 2 portas\",\n    \"unidade_medida\": \"UN\",\n    \"lote_minimo\": 5,\n    \"ativo\": true,\n    \"roteiro\": [\n      {\n        \"sequencia\": 1,\n        \"recurso\": \"R01\",\n        \"tempo_unitario_min\": 12.5\n      }\n    ]\n  }\n]\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "4. Importar Estrutura de Produtos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/estrutura_produtos.json",
+                  "description": "Arquivo JSON contendo a estrutura de componentes (BOM)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/estrutura-produtos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "estrutura-produtos"
+              ]
+            },
+            "description": "### Importar Estrutura de Produtos (BOM - Bill of Materials)\n\nCria a relação entre cada produto e seus materiais/componentes necessários para fabricação.\n\n*Dependência*: Produtos e Materiais já devem existir.\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"produto\": \"P001\",\n    \"componentes\": [\n      {\n        \"material\": \"M001\",\n        \"quantidade\": 3.5,\n        \"perda_percentual\": 5.0\n      }\n    ]\n  }\n]\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "5. Importar Estoque",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/estoque.json",
+                  "description": "Arquivo JSON contendo o saldo de estoque"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/estoque",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "estoque"
+              ]
+            },
+            "description": "### Importar Saldos Iniciais de Estoque\n\nCarga de posições de estoque (disponível, reservado e estoque mínimo) por material.\n\n*Dependência*: Materiais já devem existir.\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"material\": \"M001\",\n    \"quantidade_disponivel\": 150.0,\n    \"quantidade_reservada\": 20.0,\n    \"estoque_minimo\": 30.0,\n    \"data_atualizacao\": \"2026-03-01\"\n  }\n]\n```\n*Regra*: `quantidade_reservada` não pode ser maior que `quantidade_disponivel`."
+          },
+          "response": []
+        },
+        {
+          "name": "6. Importar Pedidos",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/pedidos.json",
+                  "description": "Arquivo JSON contendo o array de pedidos de venda"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "pedidos"
+              ]
+            },
+            "description": "### Importar Pedidos de Venda\n\nImporta pedidos de clientes. Clientes são automaticamente buscados ou criados caso não existam.\n\n*Dependência*: Produtos ativos.\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"numero\": \"PED-0001\",\n    \"cliente\": \"Metalurgica Silva\",\n    \"produto\": \"P001\",\n    \"quantidade\": 20,\n    \"data_pedido\": \"2026-03-01\",\n    \"data_entrega\": \"2026-03-15\",\n    \"prioridade\": \"alta\",\n    \"status\": \"pendente\"\n  }\n]\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "7. Importar Ordens de Produção",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "seeds/ordens_producao.json",
+                  "description": "Arquivo JSON contendo o array de ordens de produção"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/import/ordens-producao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "import",
+                "ordens-producao"
+              ]
+            },
+            "description": "### Importar Ordens de Produção (OPs)\n\nImporta ordens de produção com posicionamento na fila e status.\n\n*Dependência*: Produtos e Pedidos (se referenciados).\n\n#### Formato esperado no JSON:\n```json\n[\n  {\n    \"numero\": \"OP-0001\",\n    \"produto\": \"P001\",\n    \"pedido\": \"PED-0001\",\n    \"prioridade\": \"alta\",\n    \"sequencia_programacao\": 0,\n    \"quantidade_planejada\": 20,\n    \"quantidade_produzida\": 0,\n    \"data_emissao\": \"2026-03-01\",\n    \"data_inicio_prevista\": \"2026-03-02\",\n    \"data_fim_prevista\": \"2026-03-05\",\n    \"data_conclusao\": null,\n    \"status\": \"planejada\",\n    \"observacao\": \"Producao para entrega prioritaria\"\n  }\n]\n```"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Recursos Produtivos (Resources)",
+      "description": "Consulta de máquinas, bancadas manuais e equipes produtivas cadastradas.",
+      "item": [
+        {
+          "name": "Listar Todos os Recursos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.data && responseData.data.table && responseData.data.table.id && responseData.data.table.id.length > 0) {",
+                  "    const firstId = responseData.data.table.id[0].value;",
+                  "    pm.collectionVariables.set(\"resource_id\", firstId);",
+                  "    pm.environment.set(\"resource_id\", firstId);",
+                  "    console.log(\"resource_id salvo:\", firstId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resource/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resource",
+                "all"
+              ]
+            },
+            "description": "### Listar Recursos Produtivos\n\nRetorna todos os recursos em formato tabular (`TableView`).\n\nO primeiro ID retornado é salvo automaticamente na variável `resource_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Recurso por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/resource/{{resource_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resource",
+                "{{resource_id}}"
+              ]
+            },
+            "description": "### Obter Detalhes do Recurso\n\nRetorna os dados cadastrais de um recurso específico a partir de seu UUID.\n\n#### Parâmetros de Path:\n- `id` (UUID): Identificador único do recurso no banco de dados."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Materiais e Estoque (Materials & Stock)",
+      "description": "Gerenciamento de matérias-primas, componentes e movimentação de estoque.",
+      "item": [
+        {
+          "name": "Listar Todos os Materiais",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.data && responseData.data.table && responseData.data.table.id && responseData.data.table.id.length > 0) {",
+                  "    const firstId = responseData.data.table.id[0].value;",
+                  "    pm.collectionVariables.set(\"material_id\", firstId);",
+                  "    pm.environment.set(\"material_id\", firstId);",
+                  "    console.log(\"material_id salvo:\", firstId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/material/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "material",
+                "all"
+              ]
+            },
+            "description": "### Listar Materiais\n\nRetorna todos os materiais em formato tabular (`TableView`).\n\nO primeiro ID é salvo automaticamente na variável `material_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Material por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/material/{{material_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "material",
+                "{{material_id}}"
+              ]
+            },
+            "description": "### Obter Detalhes do Material\n\nRetorna as informações cadastrais de um material específico por UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar Estoque do Material",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/material/{{material_id}}/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "material",
+                "{{material_id}}",
+                "stock"
+              ]
+            },
+            "description": "### Consultar Posição de Estoque\n\nRetorna a situação de estoque (disponível, reservado e estoque mínimo) associada ao material informado."
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Saldo ao Estoque",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/material/{{material_id}}/stock/add/50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "material",
+                "{{material_id}}",
+                "stock",
+                "add",
+                "50"
+              ]
+            },
+            "description": "### Dar Entrada no Estoque\n\nIncrementa a quantidade disponível de estoque de um determinado material.\n\n#### Parâmetros de Path:\n- `id` (UUID): ID do material\n- `amount` (int): Quantidade a ser adicionada ao saldo disponível"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Produtos (Products)",
+      "description": "Consulta de produtos acabados cadastrados.",
+      "item": [
+        {
+          "name": "Listar Todos os Produtos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.data && responseData.data.table && responseData.data.table.id && responseData.data.table.id.length > 0) {",
+                  "    const firstId = responseData.data.table.id[0].value;",
+                  "    pm.collectionVariables.set(\"product_id\", firstId);",
+                  "    pm.environment.set(\"product_id\", firstId);",
+                  "    console.log(\"product_id salvo:\", firstId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/product/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product",
+                "all"
+              ]
+            },
+            "description": "### Listar Produtos\n\nRetorna todos os produtos acabados em formato tabular (`TableView`).\n\nSalva automaticamente o primeiro ID na variável `product_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Produto por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/product/{{product_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product",
+                "{{product_id}}"
+              ]
+            },
+            "description": "### Obter Detalhes do Produto\n\nRetorna as informações do produto por seu UUID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Estrutura de Produtos (Product Structures)",
+      "description": "Consulta das árvores de componentes (BOM) dos produtos acabados.",
+      "item": [
+        {
+          "name": "Listar Todas as Estruturas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.data && responseData.data.table && responseData.data.table.id && responseData.data.table.id.length > 0) {",
+                  "    const firstId = responseData.data.table.id[0].value;",
+                  "    pm.collectionVariables.set(\"product_structure_id\", firstId);",
+                  "    pm.environment.set(\"product_structure_id\", firstId);",
+                  "    console.log(\"product_structure_id salvo:\", firstId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/product-structure/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-structure",
+                "all"
+              ]
+            },
+            "description": "### Listar Estruturas de Produtos\n\nRetorna a listagem de estruturas de produtos cadastradas em formato tabular."
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Estrutura por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/product-structure/{{product_structure_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-structure",
+                "{{product_structure_id}}"
+              ]
+            },
+            "description": "### Obter Estrutura por UUID\n\nRetorna o cabeçalho e componentes de uma estrutura de produto específica."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07. Pedidos de Venda (Orders)",
+      "description": "Gerenciamento de pedidos de venda e criação com geração automática de OP vinculada.",
+      "item": [
+        {
+          "name": "Listar Todos os Pedidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.data && responseData.data.table && responseData.data.table.id && responseData.data.table.id.length > 0) {",
+                  "    const firstId = responseData.data.table.id[0].value;",
+                  "    pm.collectionVariables.set(\"order_id\", firstId);",
+                  "    pm.environment.set(\"order_id\", firstId);",
+                  "    console.log(\"order_id salvo:\", firstId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/order/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order",
+                "all"
+              ]
+            },
+            "description": "### Listar Pedidos de Venda\n\nRetorna todos os pedidos de venda em formato tabular (`TableView`)."
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Pedido por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/order/{{order_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order",
+                "{{order_id}}"
+              ]
+            },
+            "description": "### Obter Detalhes do Pedido\n\nRetorna os dados completos do pedido de venda a partir do seu UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Novo Pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PED-9999\",\n  \"customer\": \"Metalurgica Exemplo Ltda\",\n  \"product\": \"P001\",\n  \"priority\": 1,\n  \"quantity\": 10,\n  \"order_date\": \"2026-11-28\",\n  \"delivery_date\": \"2026-12-15\",\n  \"production_order_code\": \"OP-9999\",\n  \"observation\": \"Pedido prioritario gerado via API\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order",
+                ""
+              ]
+            },
+            "description": "### Criar Pedido de Venda\n\nCria um pedido de venda e automaticamente cria e agenda uma Ordem de Produção (OP) vinculada a ele.\n\n#### Campos do Body:\n- `code` (string): Número do pedido (ex: `PED-9999`)\n- `customer` (string): Nome ou identificador do cliente (se não existir, é criado automaticamente)\n- `product` (string): Código do produto (ex: `P001`)\n- `priority` (int): Prioridade (`0` = baixa, `1` = normal, `2` = alta)\n- `quantity` (int): Quantidade solicitada (deve ser maior ou igual ao lote mínimo do produto)\n- `order_date` (date): Data de emissão do pedido (`YYYY-MM-DD`)\n- `delivery_date` (date): Data prevista de entrega (`YYYY-MM-DD`, não pode ser anterior a `order_date`)\n- `production_order_code` (string): Código da OP que será gerada (ex: `OP-9999`)\n- `observation` (string, opcional): Observações adicionais"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar Prioridade do Pedido",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order/{{order_id}}/priority",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order",
+                "{{order_id}}",
+                "priority"
+              ]
+            },
+            "description": "### Atualizar Prioridade do Pedido\n\nAltera o nível de prioridade do pedido.\n\n#### Valores para `priority`:\n- `0`: Baixa\n- `1`: Normal\n- `2`: Alta"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08. Ordens de Produção (Production Orders)",
+      "description": "Gerenciamento completo do ciclo de vida das Ordens de Produção (OPs): criação avulsa, reordenação de fila, reserva de estoque, produção por lote e cancelamento.",
+      "item": [
+        {
+          "name": "Listar Todas as OPs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code é 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const responseData = pm.response.json();",
+                  "if (responseData.data && responseData.data.table && responseData.data.table.id && responseData.data.table.id.length > 0) {",
+                  "    const firstId = responseData.data.table.id[0].value;",
+                  "    pm.collectionVariables.set(\"production_order_id\", firstId);",
+                  "    pm.environment.set(\"production_order_id\", firstId);",
+                  "    console.log(\"production_order_id salvo:\", firstId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/production-order/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "all"
+              ]
+            },
+            "description": "### Listar Ordens de Produção\n\nRetorna todas as OPs cadastradas em formato tabular (`TableView`).\n\nO primeiro ID é salvo automaticamente na variável `production_order_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Obter OP por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/production-order/{{production_order_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "{{production_order_id}}"
+              ]
+            },
+            "description": "### Obter Detalhes da Ordem de Produção\n\nRetorna dados completos da OP (status, datas calculadas, sequência na fila, produto, quantidade planejada e produzida)."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Nova OP Avulsa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"OP-8888\",\n  \"product\": \"P001\",\n  \"priority\": 1,\n  \"quantity\": 10,\n  \"observation\": \"Ordem avulsa para estoque de seguranca\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/production-order/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                ""
+              ]
+            },
+            "description": "### Criar Ordem de Produção Avulsa\n\nCria uma OP sem vínculo obrigatório com pedido de venda.\n\n- A OP é inserida automaticamente no final da fila de programação (`sequencia_programacao`).\n- As datas previstas de início e fim são calculadas com base na duração do roteiro do produto e na disponibilidade da fila."
+          },
+          "response": []
+        },
+        {
+          "name": "Alterar Prioridade da OP",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/production-order/{{production_order_id}}/priority",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "{{production_order_id}}",
+                "priority"
+              ]
+            },
+            "description": "### Alterar Prioridade da OP\n\nAtualiza a prioridade da OP (`0` = baixa, `1` = normal, `2` = alta)."
+          },
+          "response": []
+        },
+        {
+          "name": "Reposicionar Sequência na Fila",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sequence_number\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/production-order/{{production_order_id}}/sequence-number",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "{{production_order_id}}",
+                "sequence-number"
+              ]
+            },
+            "description": "### Reposicionar OP na Fila de Programação\n\nModifica a posição da OP na sequência de produção (`sequencia_programacao`).\n\n#### Regras de Sequenciamento:\n- Se o novo número já estiver ocupado por outra OP, as duas trocam de posição (*swap*).\n- Se o novo número for maior que o fim da fila, a OP vai para o final da fila.\n- Ao mover a ordem, as datas previstas de início e fim de todas as ordens afetadas são recalculadas automaticamente em cascata."
+          },
+          "response": []
+        },
+        {
+          "name": "Iniciar Produção (Start - Reserva Estoque)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/production-order/{{production_order_id}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "{{production_order_id}}",
+                "start"
+              ]
+            },
+            "description": "### Iniciar Execução da OP\n\nTransiciona o status da OP de `liberada` para `em_producao`.\n\n#### Regras de Negócio:\n- **Reserva de Estoque**: Calcula e reserva a quantidade necessária de cada matéria-prima/componente da estrutura do produto (`quantidade_por_unidade * quantidade_planejada`).\n- Se o estoque disponível for insuficiente, a operação falha com erro 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar Produção de Lote (Produce)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/production-order/{{production_order_id}}/produce",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "{{production_order_id}}",
+                "produce"
+              ]
+            },
+            "description": "### Apontar Produção de Lote\n\nRegistra o avanço físico da produção correspondente a 1 lote mínimo do produto.\n\n#### Regras de Negócio:\n- Consome do saldo reservado a proporção exata de materiais para o lote produzido.\n- Incrementa `quantidade_produzida`.\n- Quando a quantidade produzida atinge a quantidade planejada, a OP é automaticamente finalizada: status muda para `concluida`, preenche `data_conclusao` e é removida da fila de programação (`sequencia_programacao = -1`), recalculando as ordens restantes."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar Ordem de Produção",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/production-order/{{production_order_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "production-order",
+                "{{production_order_id}}",
+                "cancel"
+              ]
+            },
+            "description": "### Cancelar OP\n\nCancela a ordem de produção.\n\n#### Regras de Negócio:\n- Se a ordem estava em produção, estorna todas as reservas de estoque feitas para ela.\n- Remove a OP da fila de programação (`sequencia_programacao = -1`).\n- Recalcula em cascata as datas previstas das OPs que estavam após ela na fila."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09. Utilitários (Utilities)",
+      "description": "Rotas de exemplo e verificação de saúde da aplicação.",
+      "item": [
+        {
+          "name": "Hello World / Healthcheck",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/example/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "example",
+                ""
+              ]
+            },
+            "description": "### Endpoint de Teste\n\nVerifica se a API está no ar e respondendo."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
