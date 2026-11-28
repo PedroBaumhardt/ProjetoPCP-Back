@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: pcp_postgres_dev
+    restart: always
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+      POSTGRES_DB: ${DATABASE_NAME:-pcp_db}
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - pcp_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  pcp_postgres_data:
