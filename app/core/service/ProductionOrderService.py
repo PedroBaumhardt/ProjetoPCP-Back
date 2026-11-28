@@ -53,7 +53,6 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
                      produto_codigo: str,
                      prioridade: str,
                      quantidade_planejada: int,
-                     data_inicio_prevista: datetime.date,
                      data_emissao: datetime.date | None = None,
                      pedido_numero: str | None = None,
                      observacao: str | None = None,
@@ -66,14 +65,20 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
             sequencia_programacao = -1
         sequencia_programacao += 1
 
+        product_service = ProductService(self.repository.session)
+        lote_minimo = await product_service.get_lote_minimo_by_code(produto_codigo)
+        if quantidade_planejada < lote_minimo:
+            raise ValueError("Planned quantity is below the product's minimum batch size")
+
         production_days = await self._get_prod_time_by_code_in_days(produto_codigo,
-                                                                    ProductService(self.repository.session),
+                                                                    product_service,
                                                                     mult=quantidade_planejada)
 
-        current_highest_date = await self.repository.get_higher_data_fim_prevista()
-        if not current_highest_date or current_highest_date < data_inicio_prevista:
-            current_highest_date = data_inicio_prevista
-        data_fim_prevista = current_highest_date + datetime.timedelta(days=production_days)
+        # Inicio e fim seguem a fila: a ordem entra no fim da sequencia, comecando quando a ultima termina (ou hoje, se vazia)
+        data_inicio_prevista = await self.repository.get_higher_data_fim_prevista()
+        if not data_inicio_prevista:
+            data_inicio_prevista = datetime.date.today()
+        data_fim_prevista = data_inicio_prevista + datetime.timedelta(days=production_days)
 
         status = self._INITIAL_STATUS
         quantidade_produzida = 0
@@ -140,6 +145,8 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
 
         product_service = ProductService(self.repository.session)
         lote = await product_service.get_lote_minimo_by_code(mdl.produto_codigo)
+        # O ultimo lote pode ser parcial: nunca produz/consome alem do que falta (nem do que foi reservado no start)
+        lote = min(lote, mdl.quantidade_planejada - mdl.quantidade_produzida)
 
         # Consome da reserva feita no start a quantidade de cada material para o lote produzido
         p_structure_service = ProductStructureService(self.repository.session)
@@ -159,6 +166,7 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
 
     async def end(self, mdl: OrdemProducaoModel) -> None:
         mdl.status = self._STATUS["finished"]
+        mdl.data_conclusao = datetime.date.today()
         location = await self._remove_from_sequence(mdl)
 
         await self._recalc_ending_date_since(location)
@@ -248,11 +256,12 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         for mdl in mdl_list:
             if mdl.sequencia_programacao < since: continue
 
-            # Mesma regra do create: começa no fim da fila ou na data pedida pelo cliente, o que for maior
-            start_dt = max(curr_high_dt, mdl.data_inicio_prevista)
+            # Inicio e fim sao calculados pela fila: cada ordem comeca quando a anterior termina
+            start_dt = curr_high_dt
             production_time = await self._get_prod_time_by_code_in_days(mdl.produto_codigo,
                                                                          product_service,
                                                                          mult=mdl.quantidade_planejada)
+            mdl.data_inicio_prevista = start_dt
             mdl.data_fim_prevista = start_dt + datetime.timedelta(days=production_time)
             curr_high_dt = mdl.data_fim_prevista
 

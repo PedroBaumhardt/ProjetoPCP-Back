@@ -1,3 +1,4 @@
+import datetime
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -5,9 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.model import PedidoModel
 from app.core.repository import PedidoRepository
 from app.core.service import BaseService
+from app.core.service.ProductionOrderService import ProductionOrderService
 
 
 class OrderService(BaseService[PedidoModel]):
+    _INITIAL_STATUS: str = "pendente"
+
     def __init__(self, session: AsyncSession):
         super().__init__(PedidoRepository(session))
 
@@ -23,3 +27,44 @@ class OrderService(BaseService[PedidoModel]):
         if not data:
             raise ValueError("Order not found")
         return data.to_dict()
+
+    async def create(self,
+                     numero: str,
+                     cliente_id: str,
+                     produto_codigo: str,
+                     prioridade: str,
+                     quantidade: int,
+                     data_pedido: datetime.date,
+                     data_entrega: datetime.date,
+                     production_order_numero: str,
+                     observacao: str | None = None,
+                     ) -> None:
+        mdl = PedidoModel(
+            numero=numero,
+            cliente_id=uuid.UUID(cliente_id),
+            produto_codigo=produto_codigo,
+            quantidade=quantidade,
+            data_pedido=data_pedido,
+            data_entrega=data_entrega,
+            prioridade=prioridade,
+            status=self._INITIAL_STATUS,
+        )
+        await self.repository.create(mdl)
+
+        # Toda ordem (pedido) cria junto a sua ordem de producao, vinculada pelo numero do pedido
+        production_order_service = ProductionOrderService(self.repository.session)
+        await production_order_service.create(
+            numero=production_order_numero,
+            produto_codigo=produto_codigo,
+            prioridade=prioridade,
+            quantidade_planejada=quantidade,
+            pedido_numero=numero,
+            observacao=observacao,
+        )
+
+    async def update_priority(self, id: str, priority: str) -> None:
+        mdl = await self.repository.get_by_id(uuid.UUID(id))
+        if not mdl:
+            raise ValueError("Order not found")
+        mdl.prioridade = priority
+        await self.repository.update(mdl)

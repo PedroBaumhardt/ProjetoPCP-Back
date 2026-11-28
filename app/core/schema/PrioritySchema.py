@@ -1,6 +1,6 @@
 from pydantic import BaseModel, field_validator
 
-PRIORITIES: list[str] = ["baixa", "média", "alta"]
+PRIORITIES: list[str] = ["baixa", "normal", "alta"]
 
 class PrioritySchema(BaseModel):
     priority: int

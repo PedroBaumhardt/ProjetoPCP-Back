@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.core.controller.OrderController import OrderController
 from app.core.http.dependencies import SessionDep
 from app.core.schema.PrioritySchema import PrioritySchema
+from app.core.schema.OrderSchema import OrderSchema
 from app.core.views.SuccessView import SuccessView
 from app.core.views.ErrorView import ErrorView
 from app.core.views.TableView import TableView
@@ -31,9 +32,20 @@ async def get_order_by_id(session: SessionDep, id: str):
 # POST
 
 @subrouter.post("/")
-async def create_order(session: SessionDep, body: OrderSchema): ...
+async def create_order(session: SessionDep, body: OrderSchema):
+    try:
+        await OrderController(session).create(body)
+    except Exception as e:
+        return ErrorView(message=str(e))
+    return SuccessView(message="Pedido criado com sucesso")
 
 # PUT
 
 @subrouter.put("/{id}/priority")
-async def update_order_priority(session: SessionDep, id: str, body: PrioritySchema): ...
+async def update_order_priority(session: SessionDep, id: str, body: PrioritySchema):
+    priority = body.to_priority()
+    try:
+        await OrderController(session).update_priority(id, priority)
+    except Exception as e:
+        return ErrorView(message=str(e))
+    return SuccessView(message="Prioridade do pedido atualizada com sucesso")

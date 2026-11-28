@@ -25,7 +25,6 @@ class ProductionOrderController(BaseController[ProductionOrderService]):
             prioridade=prod_order.priority_str(),
             produto_codigo=prod_order.product,
             quantidade_planejada=prod_order.quantity,
-            data_inicio_prevista=prod_order.estimated_start,
             observacao=prod_order.observation,
         )
 

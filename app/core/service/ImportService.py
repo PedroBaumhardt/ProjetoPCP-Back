@@ -190,5 +190,12 @@ class ImportService:
             )
             for i in items
         ]
-        await self._save(lambda: self.production_orders.create_many(entities))
+        # As datas de inicio/fim importadas sao descartadas: ambas sao recalculadas pela fila (sequencia_programacao)
+        # Import local: o __init__ do pacote de services importa este modulo, evitamos ciclo no carregamento
+        from app.core.service.ProductionOrderService import ProductionOrderService
+        scheduler = ProductionOrderService(self.session)
+        await self._save(
+            lambda: self.production_orders.create_many(entities),
+            lambda: scheduler._recalc_ending_date_since(0),
+        )
         return len(items)

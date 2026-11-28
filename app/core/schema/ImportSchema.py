@@ -115,7 +115,8 @@ class OrdemProducaoImport(BaseModel):
     produto: ProductCode
     pedido: SalesOrderNumber | None = None
     prioridade: Priority
-    sequencia_programacao: int = Field(ge=1)
+    # -1 = fora da fila (sentinela do model, usado por ordens concluidas/canceladas); >= 0 = posicao na fila
+    sequencia_programacao: int = Field(ge=-1)
     quantidade_planejada: int = Field(gt=0)
     quantidade_produzida: int = Field(ge=0)
     data_emissao: date
