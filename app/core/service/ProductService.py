@@ -26,6 +26,12 @@ class ProductService(BaseService[ProdutoModel]):
             raise ValueError("Product not found")
         return data.to_dict()
 
+    async def get_lote_minimo_by_code(self, codigo: str) -> int:
+        lote_minimo = await self.repository.get_lote_minimo_by_code(codigo)
+        if lote_minimo is None:
+            raise ValueError("Product not found")
+        return lote_minimo
+
     async def get_production_time_by_code(self, codigo: str) -> float:
         total = await self.repository.get_production_time_by_code(codigo)
         if total is None:

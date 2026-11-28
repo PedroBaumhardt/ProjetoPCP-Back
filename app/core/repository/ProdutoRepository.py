@@ -12,6 +12,11 @@ class ProdutoRepository(BaseRepository[ProdutoModel]):
         super().__init__(session, ProdutoModel)
 
 
+    async def get_lote_minimo_by_code(self, codigo: str) -> int | None:
+        qry = select(ProdutoModel.lote_minimo).where(ProdutoModel.codigo == codigo)
+        result = await self.session.execute(qry)
+        return result.scalar_one_or_none()
+
     async def get_production_time_by_code(self, codigo: str) -> float | None:
         qry = (
             select(func.coalesce(func.sum(PassoRoteiroModel.tempo_unitario_min), 0.0))

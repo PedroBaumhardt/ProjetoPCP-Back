@@ -127,7 +127,7 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
 
         await self._recalc_ending_date_since(location)
 
-    async def produce(self, id: str) -> int: # Produz 1 unidade e retorna a quantidade produzida até agora
+    async def produce(self, id: str) -> int: # Produz um lote (lote_minimo do produto) e retorna a quantidade produzida até agora
         id = uuid.UUID(id)
 
         mdl = await self.repository.get_by_id(id)
@@ -138,15 +138,18 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         elif mdl.quantidade_produzida >= mdl.quantidade_planejada:
             raise ValueError("Production order already reached its planned quantity")
 
-        # Consome da reserva feita no start a quantidade de cada material para 1 unidade do produto
+        product_service = ProductService(self.repository.session)
+        lote = await product_service.get_lote_minimo_by_code(mdl.produto_codigo)
+
+        # Consome da reserva feita no start a quantidade de cada material para o lote produzido
         p_structure_service = ProductStructureService(self.repository.session)
         materials = await p_structure_service.get_material_quantities_with_product_code(mdl.produto_codigo)
 
         stock_service = StockService(self.repository.session)
         for material, qty_per_unit in materials.items():
-            await stock_service.consume_reserved_by_material_code(material, qty_per_unit)
+            await stock_service.consume_reserved_by_material_code(material, qty_per_unit * lote)
 
-        mdl.quantidade_produzida += 1
+        mdl.quantidade_produzida += lote
         await self.repository.update(mdl)
 
         if mdl.quantidade_produzida >= mdl.quantidade_planejada:
@@ -155,7 +158,10 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         return mdl.quantidade_produzida
 
     async def end(self, mdl: OrdemProducaoModel) -> None:
-        pass
+        mdl.status = self._STATUS["finished"]
+        location = await self._remove_from_sequence(mdl)
+
+        await self._recalc_ending_date_since(location)
 
     async def update_sequence_number(self, id: str, new_seq_number: int) -> None:
         # Regras: Se novo numero já está na fila, trocam de lugar
