@@ -6,6 +6,7 @@ from app.core.http.dependencies import SessionDep
 from app.core.views.SuccessView import SuccessView
 from app.core.views.ErrorView import ErrorView
 from app.core.views.TableView import TableView
+from app.core.views.headers.material import MATERIAL_HEADER
 
 subrouter = APIRouter(
     prefix="/material",
@@ -22,7 +23,7 @@ async def get_all_material(session: SessionDep, request: Request):
     except Exception as e:
         await session.rollback()
         return ErrorView(message=str(e)).to_response()
-    return TableView(data=tbl, message="Materiais carregados com sucesso").to_response()
+    return TableView(data=tbl, header=MATERIAL_HEADER, message="Materiais carregados com sucesso").to_response()
 
 @subrouter.get("/{id}")
 async def get_material_by_id(session: SessionDep, id: str):
