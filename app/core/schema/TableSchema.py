@@ -6,6 +6,18 @@ from pydantic import BaseModel, field_serializer, model_validator
 def _get_type_name(value: typing.Any) -> str:
     return type(value).__name__
 
+
+# Tipos de coluna aceitos pelas tabelas do frontend
+ColumnType = typing.Literal["uuid", "text", "number", "currency", "ratio", "date", "list", "enum"]
+
+class HeaderColumn(BaseModel):
+    label:  str
+    type:   ColumnType = "text"
+    hidden: bool = False
+
+# { chave: HeaderColumn }, a ordem das chaves e a ordem das colunas
+TableHeader = dict[str, HeaderColumn]
+
 class TableField(BaseModel):
     value:  typing.Any
     type:   str | None = None
@@ -44,7 +56,8 @@ class TableColumn(BaseModel):
 
     @model_validator(mode="after")
     def _validate_values(self) -> "TableColumn":
-        if len(self.values) == 0:
+        # Coluna com tipo declarado pode ser vazia (tabela sem linhas)
+        if len(self.values) == 0 and self.type is None:
             raise ValueError("Table column must have at least one value")
 
         non_null_types = [v.type for v in self.values if v.value is not None]
@@ -70,13 +83,27 @@ class Table(BaseModel):
         # Inicia coluinas
         for key, value in data[0].items():
             temp_columns[key] = TableColumn(name=key, values=[TableField(value=value)])
-        data.pop(0)
 
-        for entry in data:
+        for entry in data[1:]:
             for key, value in entry.items():
                 temp_columns[key].append(value)
 
         return cls(columns=temp_columns)
+
+    @classmethod
+    def from_header(cls, data: list[dict[str, typing.Any]], header: TableHeader) -> "Table":
+        # So as colunas do header, na ordem dele; chave ausente na linha vira None
+        columns = {
+            key: TableColumn(
+                name=key,
+                label=column.label,
+                type=column.type,
+                hidden=column.hidden,
+                values=[TableField(value=row.get(key)) for row in data],
+            )
+            for key, column in header.items()
+        }
+        return cls(columns=columns)
 
     def table_dump(self) -> dict:
         dump = self.model_dump()
