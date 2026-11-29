@@ -8,6 +8,7 @@ from app.core.http.routes import product
 from app.core.http.routes import product_structure
 from app.core.http.routes import order
 from app.core.http.routes import production_order
+from app.core.http.routes import client
 import importlib
 import_routes = importlib.import_module("app.core.http.routes.import")
 
@@ -20,7 +21,8 @@ DEFAULT_ROUTES: list[APIRouter] = [
     product.subrouter,
     product_structure.subrouter,
     order.subrouter,
-    production_order.subrouter
+    production_order.subrouter,
+    client.subrouter
 ]
 
 class Router:

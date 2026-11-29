@@ -1,0 +1,30 @@
+from fastapi import APIRouter
+
+from app.core.controller.ClientController import ClientController
+from app.core.http.dependencies import SessionDep
+from app.core.views.SuccessView import SuccessView
+from app.core.views.ErrorView import ErrorView
+from app.core.views.TableView import TableView
+
+subrouter = APIRouter(
+    prefix="/client",
+    tags=["client"]
+)
+
+@subrouter.get("/all")
+async def get_all_client(session: SessionDep):
+    try:
+        tbl = await ClientController(session).get_all()
+    except Exception as e:
+        await session.rollback()
+        return ErrorView(message=str(e)).to_response()
+    return TableView(data=tbl, message="Clientes carregados com sucesso").to_response()
+
+@subrouter.get("/{id}")
+async def get_client_by_id(session: SessionDep, id: str):
+    try:
+        cli = await ClientController(session).get_by_id(id)
+    except Exception as e:
+        await session.rollback()
+        return ErrorView(message=str(e)).to_response()
+    return SuccessView(message="Cliente carregado com sucesso", data=cli).to_response()
