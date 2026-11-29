@@ -7,16 +7,16 @@ from app.core.schema.PrioritySchema import PrioritySchema
 
 class OrderSchema(BaseModel):
     # Campos do proprio pedido
-    code: str              # numero do pedido
-    customer: str          # cliente_id
-    product: str           # produto_codigo (compartilhado com a ordem de producao)
-    priority: int          # compartilhado com a ordem de producao
-    quantity: int          # quantidade -> quantidade_planejada da ordem de producao
+    code: str | None = None        # numero do pedido, gerado pelo banco se vazio
+    customer: str                  # cliente_id
+    product: str                   # produto_codigo (compartilhado com a ordem de producao)
+    priority: int                  # compartilhado com a ordem de producao
+    quantity: int                  # quantidade -> quantidade_planejada da ordem de producao
     order_date: datetime.date      # data_pedido
     delivery_date: datetime.date   # data_entrega
 
     # Campos exclusivos da ordem de producao criada junto, que nao derivam do pedido
-    production_order_code: str     # numero da ordem de producao
+    production_order_code: str | None = None   # gerado pelo banco se vazio
     observation: str | None = None
 
     def priority_str(self) -> str:
