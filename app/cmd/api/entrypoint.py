@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 
 from app.cmd.api.lifespan import lifespan
 from app.core.http.Router import Router
-from app.core.http.middleware import JWTMiddleware
+from app.core.http.middleware.JWTMiddleware import JWTMiddleware
 from app.core.views.ErrorView import ErrorView
 
 # Iniciando o APP e registrando as rotas
