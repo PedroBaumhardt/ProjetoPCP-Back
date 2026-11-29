@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.model.ComponenteModel import ComponenteModel
 from app.core.model.EstruturaProdutoModel import EstruturaProdutoModel
 from app.core.model.ProdutoModel import ProdutoModel
 from app.core.repository.BaseRepository import BaseRepository
@@ -19,7 +20,7 @@ class EstruturaProdutoRepository(BaseRepository[EstruturaProdutoModel]):
         qry = (
             select(EstruturaProdutoModel)
             .where(EstruturaProdutoModel.produto_id == product_id)
-            .options(selectinload(EstruturaProdutoModel.componentes))
+            .options(selectinload(EstruturaProdutoModel.componentes).selectinload(ComponenteModel.material_rel))
         )
         result = await self.session.execute(qry)
         return result.scalars().one_or_none()
