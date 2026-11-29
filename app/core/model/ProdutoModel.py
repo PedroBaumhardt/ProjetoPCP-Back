@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, Boolean
+from sqlalchemy import String, Integer, Boolean, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.model.BaseModel import BaseModel
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class ProdutoModel(BaseModel):
     __tablename__ = "produtos"
 
-    codigo:         Mapped[str]  = mapped_column(String(10), unique=True, nullable=False)
+    codigo:         Mapped[str]  = mapped_column(String(10), unique=True, nullable=False, server_default=text("gerar_codigo('P', 'produtos_codigo_seq', 3)"))
     descricao:      Mapped[str]  = mapped_column(String(255), nullable=False)
     unidade_medida: Mapped[str]  = mapped_column(String(10), nullable=False)
     lote_minimo:    Mapped[int]  = mapped_column(Integer, nullable=False)
