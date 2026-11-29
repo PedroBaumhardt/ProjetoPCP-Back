@@ -1,11 +1,15 @@
 from datetime import date
 from typing import Sequence
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, case
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.model.OrdemProducaoModel import OrdemProducaoModel
 from app.core.repository.BaseRepository import BaseRepository
+
+# Ordem real dos valores, em vez da alfabetica
+_ORDEM_PRIORIDADE = {"baixa": 0, "normal": 1, "alta": 2}
+_ORDEM_STATUS = {"liberada": 0, "em_producao": 1, "concluida": 2, "cancelada": 3}
 
 
 class OrdemProducaoRepository(BaseRepository[OrdemProducaoModel]):
@@ -33,8 +37,31 @@ class OrdemProducaoRepository(BaseRepository[OrdemProducaoModel]):
         if "status" in params:
             stmt = stmt.where(OrdemProducaoModel.status.in_(params["status"].split(",")))
 
+        if "order_by" in params:
+            stmt = self._order_by(stmt, params["order_by"])
+
         result = await self.session.execute(stmt)
         return result.scalars().all()
+
+    # order_by=coluna (crescente) ou -coluna (decrescente); coluna que nao existe e ignorada
+    def _order_by(self, stmt, order_by: str):
+        desc = order_by.startswith("-")
+        nome = order_by.removeprefix("-")
+        if nome not in OrdemProducaoModel.__table__.columns:
+            return stmt
+
+        coluna = getattr(OrdemProducaoModel, nome)
+        if nome == "prioridade":
+            coluna = case(_ORDEM_PRIORIDADE, value=coluna, else_=len(_ORDEM_PRIORIDADE))
+        elif nome == "status":
+            coluna = case(_ORDEM_STATUS, value=coluna, else_=len(_ORDEM_STATUS))
+        elif nome == "sequencia_programacao":
+            # Fora da fila (-1) vira NULL pra ficar sempre no fim, nos dois sentidos
+            coluna = case((coluna < 0, None), else_=coluna)
+
+        ordem = coluna.desc() if desc else coluna.asc()
+        # numero desempata, pra ordem das linhas iguais nao mudar entre requests
+        return stmt.order_by(ordem.nulls_last(), OrdemProducaoModel.numero)
 
     # maior sequencia_programacao entre todas as ordens (None se a tabela estiver vazia)
     async def get_highest_sequencia_programacao(self) -> int | None:
