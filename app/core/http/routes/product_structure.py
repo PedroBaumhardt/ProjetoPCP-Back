@@ -14,7 +14,7 @@ subrouter = APIRouter(
 @subrouter.get("/all")
 async def get_all_product_structure(session: SessionDep, request: Request):
     try:
-        qry_params = request.query_params
+        qry_params = dict(request.query_params)
         tbl = await ProductStructureController(session).get_all(qry_params)
     except Exception as e:
         await session.rollback()
