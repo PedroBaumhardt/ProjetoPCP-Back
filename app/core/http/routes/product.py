@@ -16,6 +16,7 @@ async def get_all_product(session: SessionDep):
     try:
         tbl = await ProductController(session).get_all()
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return TableView(data=tbl, message="Produtos carregados com sucesso").to_response()
 
@@ -24,5 +25,6 @@ async def get_product_by_id(session: SessionDep, id: str):
     try:
         prod = await ProductController(session).get_by_id(id)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Produto carregado com sucesso", data=prod).to_response()

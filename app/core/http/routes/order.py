@@ -18,6 +18,7 @@ async def get_all_order(session: SessionDep):
     try:
         tbl = await OrderController(session).get_all()
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return TableView(data=tbl, message="Pedidos carregados com sucesso").to_response()
 
@@ -26,6 +27,7 @@ async def get_order_by_id(session: SessionDep, id: str):
     try:
         ord = await OrderController(session).get_by_id(id)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Pedido carregado com sucesso", data=ord).to_response()
 
@@ -36,6 +38,7 @@ async def create_order(session: SessionDep, body: OrderSchema):
     try:
         await OrderController(session).create(body)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Pedido criado com sucesso").to_response()
 
@@ -47,5 +50,6 @@ async def update_order_priority(session: SessionDep, id: str, body: PrioritySche
     try:
         await OrderController(session).update_priority(id, priority)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Prioridade do pedido atualizada com sucesso").to_response()

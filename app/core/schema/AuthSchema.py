@@ -3,14 +3,7 @@ import re
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 PASSWORD_MIN_LEN = 8
-# -- limite do bcrypt, em bytes utf-8 (nao em caracteres)
 PASSWORD_MAX_BYTES = 72
-
-
-# -- body cru da requisicao; as regras de email/senha ficam no AuthSchema, validado pelo controller
-class AuthRequest(BaseModel):
-    email: str
-    password: str
 
 
 class AuthSchema(BaseModel):

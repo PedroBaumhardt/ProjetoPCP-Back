@@ -19,6 +19,7 @@ async def get_all_material(session: SessionDep):
     try:
         tbl = await MaterialController(session).get_all()
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return TableView(data=tbl, message="Materiais carregados com sucesso").to_response()
 
@@ -27,6 +28,7 @@ async def get_material_by_id(session: SessionDep, id: str):
     try:
         mat = await MaterialController(session).get_by_id(id)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Material carregado com sucesso", data=mat).to_response()
 
@@ -35,6 +37,7 @@ async def get_material_stock(session: SessionDep, id: str):
     try:
         stk = await StockController(session).get_by_material_id(id)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Estoque carregado com sucesso", data=stk).to_response()
 
@@ -45,5 +48,6 @@ async def increase_material_stock(session: SessionDep, id: str, amount: int):
     try:
         await StockController(session).increase_by_material_id(id, amount)
     except Exception as e:
+        await session.rollback()
         return ErrorView(message=str(e)).to_response()
     return SuccessView(message="Estoque atualizado com sucesso").to_response()
