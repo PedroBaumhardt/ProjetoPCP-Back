@@ -8,6 +8,7 @@ from app.core.schema.ProductionOrderSchema import ProductionOrderSchema
 from app.core.views.SuccessView import SuccessView
 from app.core.views.ErrorView import ErrorView
 from app.core.views.TableView import TableView
+from app.core.views.headers.production_order import PRODUCTION_ORDER_HEADER
 
 subrouter = APIRouter(
     prefix="/production-order",
@@ -24,7 +25,7 @@ async def get_all_production_order(session: SessionDep, request: Request):
     except Exception as e:
         await session.rollback()
         return ErrorView(message=str(e)).to_response()
-    return TableView(data=tbl, message="Ordens de producao carregadas com sucesso").to_response()
+    return TableView(data=tbl, header=PRODUCTION_ORDER_HEADER, message="Ordens de producao carregadas com sucesso").to_response()
 
 @subrouter.get("/{id}")
 async def get_production_order_by_id(session: SessionDep, id: str):
