@@ -89,6 +89,6 @@ class Table(BaseModel):
                 "label": column["label"],
                 "hidden": column["hidden"],
             }
-            tbl["table"][key] = column["values"]
+            tbl["table"][key] =[ f["value"] for f in column["values"] ]
 
         return tbl
