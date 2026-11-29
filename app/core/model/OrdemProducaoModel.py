@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 class OrdemProducaoModel(BaseModel):
     __tablename__ = "ordens_producao"
-    # -- sequencia_programacao unica apenas para ordens na fila (-1 = fora da sequencia, pode repetir)
+    # sequencia_programacao unica apenas para ordens na fila (-1 = fora da sequencia, pode repetir)
     __table_args__ = (
         Index(
             "uq_ordens_producao_sequencia_programacao",

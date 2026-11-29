@@ -16,7 +16,7 @@ subrouter = APIRouter(
 )
 
 
-# -- le o arquivo enviado e traduz erros de validacao/dominio para http
+# le o arquivo enviado e traduz erros de validacao/dominio para http
 async def _run(session: AsyncSession, action: Callable, file: UploadFile) -> BaseView:
     try:
         count = await action(await file.read())

@@ -22,7 +22,7 @@ class BaseRepository(ABC, Generic[ModelType]):
     async def get_by_id(self, entity_id: uuid.UUID) -> ModelType | None:
         return await self.session.get(self.model, entity_id)
 
-    # -- busca registros cujo campo esta em uma lista de valores (ex.: codigos)
+    # busca registros cujo campo esta em uma lista de valores (ex.: codigos)
     async def get_by_field_in(self, field: str, values: Iterable) -> Sequence[ModelType]:
         values = list(values)
         if not values:

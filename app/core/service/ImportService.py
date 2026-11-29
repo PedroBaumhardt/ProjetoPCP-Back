@@ -38,13 +38,13 @@ from app.core.schema.ImportSchema import (
 )
 
 
-# -- service de importacao (dominio): recebe os schemas ja validados pelo controller,
-# -- confere as referencias e regras que dependem do banco e persiste via repositories
-# -- ordem esperada: recursos, materiais, produtos, estrutura_produtos, estoque, pedidos, ordens_producao
+# service de importacao (dominio): recebe os schemas ja validados pelo controller,
+# confere as referencias e regras que dependem do banco e persiste via repositories
+# ordem esperada: recursos, materiais, produtos, estrutura_produtos, estoque, pedidos, ordens_producao
 
 class ImportService:
     def __init__(self, session: AsyncSession) -> None:
-        # -- a sessao fica no service so para controlar a transacao (commit/rollback)
+        # a sessao fica no service so para controlar a transacao (commit/rollback)
         self.session = session
         self.resources = RecursoRepository(session)
         self.materials = MaterialRepository(session)
@@ -56,7 +56,7 @@ class ImportService:
         self.sales_orders = PedidoRepository(session)
         self.production_orders = OrdemProducaoRepository(session)
 
-    # -- busca registros pelo codigo e falha se algum referenciado nao existir
+    # busca registros pelo codigo e falha se algum referenciado nao existir
     @staticmethod
     async def _fetch_by(repository, field: str, codes: set[str], label: str) -> dict:
         found = {getattr(obj, field): obj for obj in await repository.get_by_field_in(field, codes)}
@@ -65,7 +65,7 @@ class ImportService:
             raise ValueError(f"{label} nao encontrado: {', '.join(sorted(missing))}")
         return found
 
-    # -- executa as gravacoes via repositories numa transacao; conflitos (ex.: codigo ja importado) viram ValueError
+    # executa as gravacoes via repositories numa transacao; conflitos (ex.: codigo ja importado) viram ValueError
     async def _save(self, *writes: Callable[[], Awaitable]) -> None:
         try:
             for write in writes:
@@ -75,19 +75,19 @@ class ImportService:
             await self.session.rollback()
             raise ValueError(f"violacao de integridade: {e.orig}") from e
 
-    # -- recursos.json
+    # recursos.json
     async def import_recursos(self, items: list[RecursoImport]) -> int:
         entities = [RecursoModel(**i.model_dump()) for i in items]
         await self._save(lambda: self.resources.create_many(entities))
         return len(items)
 
-    # -- materiais.json
+    # materiais.json
     async def import_materiais(self, items: list[MaterialImport]) -> int:
         entities = [MaterialModel(**i.model_dump()) for i in items]
         await self._save(lambda: self.materials.create_many(entities))
         return len(items)
 
-    # -- produtos.json (produto + roteiro + passos)
+    # produtos.json (produto + roteiro + passos)
     async def import_produtos(self, items: list[ProdutoImport]) -> int:
         resource_codes = {step.recurso for i in items for step in i.roteiro}
         await self._fetch_by(self.resources, "codigo", resource_codes, "recurso")
@@ -112,7 +112,7 @@ class ImportService:
         )
         return len(items)
 
-    # -- estrutura_produtos.json (estrutura + componentes)
+    # estrutura_produtos.json (estrutura + componentes)
     async def import_estruturas_produto(self, items: list[EstruturaProdutoImport]) -> int:
         products = await self._fetch_by(self.products, "codigo", {i.produto for i in items}, "produto")
         material_codes = {component.material for i in items for component in i.componentes}
@@ -133,7 +133,7 @@ class ImportService:
         await self._save(lambda: self.structures.create_many(entities))
         return len(items)
 
-    # -- estoque.json
+    # estoque.json
     async def import_estoque(self, items: list[EstoqueImport]) -> int:
         await self._fetch_by(self.materials, "codigo", {i.material for i in items}, "material")
         entities = [
@@ -143,7 +143,7 @@ class ImportService:
         await self._save(lambda: self.stock.create_many(entities))
         return len(items)
 
-    # -- pedidos.json (cliente e criado pelo nome caso ainda nao exista)
+    # pedidos.json (cliente e criado pelo nome caso ainda nao exista)
     async def import_pedidos(self, items: list[PedidoImport]) -> int:
         products = await self._fetch_by(self.products, "codigo", {i.produto for i in items}, "produto")
         inactive = sorted({i.produto for i in items if not products[i.produto].ativo})
@@ -169,7 +169,7 @@ class ImportService:
         )
         return len(items)
 
-    # -- ordens_producao.json
+    # ordens_producao.json
     async def import_ordens_producao(self, items: list[OrdemProducaoImport]) -> int:
         products = await self._fetch_by(self.products, "codigo", {i.produto for i in items}, "produto")
         sales_orders = await self._fetch_by(

@@ -22,12 +22,12 @@ class ImportController(BaseController[ImportService]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(ImportService(session))
 
-    # -- le o arquivo json (raiz = array) e valida cada item contra o schema
+    # le o arquivo json (raiz = array) e valida cada item contra o schema
     @staticmethod
     def _parse(content: bytes, adapter: TypeAdapter[list[SchemaType]]) -> list[SchemaType]:
         return adapter.validate_json(content)
 
-    # -- garante que nao ha codigo repetido dentro do arquivo
+    # garante que nao ha codigo repetido dentro do arquivo
     @staticmethod
     def _check_unique(values: list[str], label: str) -> None:
         seen, duplicated = set(), set()

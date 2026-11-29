@@ -18,7 +18,7 @@ router = Router()
 router.register_to_app(app)
 
 
-# -- erro de validacao do request (body/query/arquivo ausente ou invalido) no mesmo formato das outras respostas;
+# erro de validacao do request (body/query/arquivo ausente ou invalido) no mesmo formato das outras respostas;
 @app.exception_handler(RequestValidationError)
 async def request_validation_handler(_request: Request, exc: RequestValidationError):
     errors = [

@@ -20,7 +20,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    # -- sequencia_programacao unica apenas para ordens na fila; -1 (fora da sequencia) pode repetir
+    # sequencia_programacao unica apenas para ordens na fila; -1 (fora da sequencia) pode repetir
     op.create_index(
         "uq_ordens_producao_sequencia_programacao",
         "ordens_producao",

@@ -9,14 +9,14 @@ ResourceCode = Annotated[str, Field(pattern=r"^R\d{2}$")]
 SalesOrderNumber = Annotated[str, Field(pattern=r"^PED-\d{4}$")]
 ProductionOrderNumber = Annotated[str, Field(pattern=r"^OP-\d{4}$")]
 
-# -- mesmo tamanho das colunas String(n) dos models, para nao estourar no banco
+# mesmo tamanho das colunas String(n) dos models, para nao estourar no banco
 Text255 = Annotated[str, Field(max_length=255)]
 Text500 = Annotated[str, Field(max_length=500)]
 
 Priority = Literal["alta", "normal", "baixa"]
 
 
-# -- 1. produtos.json ---------------------------------------------------------
+# 1. produtos.json
 
 class PassoRoteiroImport(BaseModel):
     sequencia: int = Field(ge=1)
@@ -33,7 +33,7 @@ class ProdutoImport(BaseModel):
     roteiro: list[PassoRoteiroImport] = Field(min_length=1)
 
 
-# -- 2. materiais.json --------------------------------------------------------
+# 2. materiais.json
 
 class MaterialImport(BaseModel):
     codigo: MaterialCode
@@ -43,7 +43,7 @@ class MaterialImport(BaseModel):
     prazo_reposicao_dias: int | None = Field(default=None, ge=0)
 
 
-# -- 3. estrutura_produtos.json -----------------------------------------------
+# 3. estrutura_produtos.json
 
 class ComponenteImport(BaseModel):
     material: MaterialCode
@@ -63,7 +63,7 @@ class EstruturaProdutoImport(BaseModel):
         return self
 
 
-# -- 4. estoque.json ----------------------------------------------------------
+# 4. estoque.json
 
 class EstoqueImport(BaseModel):
     material: MaterialCode
@@ -79,7 +79,7 @@ class EstoqueImport(BaseModel):
         return self
 
 
-# -- 5. recursos.json ---------------------------------------------------------
+# 5. recursos.json
 
 class RecursoImport(BaseModel):
     codigo: ResourceCode
@@ -89,7 +89,7 @@ class RecursoImport(BaseModel):
     status: Literal["disponivel", "manutencao", "inativo"]
 
 
-# -- 6. pedidos.json ----------------------------------------------------------
+# 6. pedidos.json
 
 class PedidoImport(BaseModel):
     numero: SalesOrderNumber
@@ -108,7 +108,7 @@ class PedidoImport(BaseModel):
         return self
 
 
-# -- 7. ordens_producao.json --------------------------------------------------
+# 7. ordens_producao.json
 
 class OrdemProducaoImport(BaseModel):
     numero: ProductionOrderNumber
@@ -144,7 +144,7 @@ class OrdemProducaoImport(BaseModel):
         return self
 
 
-# -- adapters dos arquivos (raiz = array de objetos), criados uma vez so
+# adapters dos arquivos (raiz = array de objetos), criados uma vez so
 
 ProdutoImportList = TypeAdapter(list[ProdutoImport])
 MaterialImportList = TypeAdapter(list[MaterialImport])

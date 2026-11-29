@@ -9,7 +9,7 @@ from app.util.token.TokenPort import TokenPort
 from app.core.config.current_adapters import token_adapter
 
 class AuthService(BaseService[UserModel]):
-    # -- bcrypt explicito: recommended() usa argon2, que nao esta instalado (pwdlib[bcrypt])
+    # bcrypt explicito: recommended() usa argon2, que nao esta instalado (pwdlib[bcrypt])
     _phash: PasswordHash = PasswordHash((BcryptHasher(),))
     token_adapter: TokenPort
     repository: UserRepository

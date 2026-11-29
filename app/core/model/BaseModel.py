@@ -4,9 +4,6 @@ from sqlalchemy import MetaData, func, UUID, inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
-# Deterministic constraint names so Alembic can generate drop/alter operations.
-# With "ck", the name passed to CheckConstraint(name=...) becomes the suffix,
-# e.g. name="quantity_non_negative" -> "ck_products_quantity_non_negative".
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -19,8 +16,6 @@ NAMING_CONVENTION = {
 class BaseModel(DeclarativeBase):
     __abstract__ = True
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
-    # Fetch server-generated values (created_at/updated_at) in the same
-    # INSERT/UPDATE via RETURNING, avoiding lazy loads (MissingGreenlet in async).
     __mapper_args__ = {"eager_defaults": True}
 
     id: Mapped[uuid.UUID] = mapped_column(
