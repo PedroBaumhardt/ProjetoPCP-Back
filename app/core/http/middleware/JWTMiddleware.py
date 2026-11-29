@@ -11,7 +11,8 @@ class JWTMiddleware(BaseHTTPMiddleware):
         "/auth/signin"
     ]
 
-    def _get_token_from_header(self, request: Request):
+    @staticmethod
+    def _get_token_from_header(request: Request):
         auth_header = request.headers.get("Authorization")
 
         if not auth_header or not auth_header.startswith("Bearer "):
