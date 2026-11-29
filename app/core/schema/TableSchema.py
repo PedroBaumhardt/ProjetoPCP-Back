@@ -54,9 +54,11 @@ class Table(BaseModel):
     @classmethod
     def from_dict_list(cls, data: list[dict[str, typing.Any]]) -> "Table":  # Exameple [{ "name": "John", "age": "18" }, { "name": "David", "age": "19" }]
         temp_columns = {}
+
+        if len(data) == 0: return cls(columns=temp_columns)
+        # Inicia coluinas
         for key, value in data[0].items():
             temp_columns[key] = TableColumn(name=key, values=[TableField(value=value)])
-
         data.pop(0)
 
         for entry in data:
