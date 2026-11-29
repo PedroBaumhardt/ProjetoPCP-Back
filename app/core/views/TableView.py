@@ -1,5 +1,6 @@
 import typing
 
+from fastapi.encoders import jsonable_encoder
 from starlette.responses import JSONResponse
 
 from app.core.schema.TableSchema import Table
@@ -17,6 +18,6 @@ class TableView(SuccessView):
         content = self.content.copy()
         content.update(self.table.table_dump())
         return JSONResponse(
-            content=content,
+            content=jsonable_encoder(content),
             status_code=self.status_code
         )

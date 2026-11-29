@@ -1,5 +1,6 @@
 from abc import ABC
 
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
 class BaseView(ABC):
@@ -14,6 +15,6 @@ class BaseView(ABC):
 
     def to_response(self):
         return JSONResponse(
-            content=self.content,
+            content=jsonable_encoder(self.content),
             status_code=self.status_code
-        )
+        )   
