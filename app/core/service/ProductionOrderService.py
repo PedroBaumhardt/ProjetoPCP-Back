@@ -49,7 +49,7 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         await self.repository.update(mdl)
 
     async def create(self,
-                     numero: str,
+                     numero: str | None,
                      produto_codigo: str,
                      prioridade: str,
                      quantidade_planejada: int,
@@ -84,7 +84,6 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         quantidade_produzida = 0
 
         mdl = OrdemProducaoModel(
-            numero=numero,
             produto_codigo=produto_codigo,
             pedido_numero=pedido_numero,
             prioridade=prioridade,
@@ -97,6 +96,9 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
             status=status,
             observacao=observacao
         )
+        # Sem numero o banco gera; None explicito iria como NULL no insert
+        if numero is not None:
+            mdl.numero = numero
         await self.repository.create(mdl)
 
     async def start(self, id: str) -> None:

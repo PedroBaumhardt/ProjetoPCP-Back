@@ -4,7 +4,7 @@ from app.core.schema.PrioritySchema import PrioritySchema
 
 
 class ProductionOrderSchema(BaseModel):
-    code: str
+    code: str | None = None # gerado pelo banco se vazio
     product: str # produto_codigo
     priority: int
     quantity: int

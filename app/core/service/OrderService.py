@@ -29,18 +29,17 @@ class OrderService(BaseService[PedidoModel]):
         return data.to_dict()
 
     async def create(self,
-                     numero: str,
+                     numero: str | None,
                      cliente_id: str,
                      produto_codigo: str,
                      prioridade: str,
                      quantidade: int,
                      data_pedido: datetime.date,
                      data_entrega: datetime.date,
-                     production_order_numero: str,
+                     production_order_numero: str | None,
                      observacao: str | None = None,
                      ) -> None:
         mdl = PedidoModel(
-            numero=numero,
             cliente_id=uuid.UUID(cliente_id),
             produto_codigo=produto_codigo,
             quantidade=quantidade,
@@ -49,7 +48,10 @@ class OrderService(BaseService[PedidoModel]):
             prioridade=prioridade,
             status=self._INITIAL_STATUS,
         )
-        await self.repository.create(mdl)
+        # Sem numero o banco gera; None explicito iria como NULL no insert
+        if numero is not None:
+            mdl.numero = numero
+        mdl = await self.repository.create(mdl)
 
         # Toda ordem (pedido) cria junto a sua ordem de producao, vinculada pelo numero do pedido
         production_order_service = ProductionOrderService(self.repository.session)
@@ -58,7 +60,7 @@ class OrderService(BaseService[PedidoModel]):
             produto_codigo=produto_codigo,
             prioridade=prioridade,
             quantidade_planejada=quantidade,
-            pedido_numero=numero,
+            pedido_numero=mdl.numero,
             observacao=observacao,
         )
 
