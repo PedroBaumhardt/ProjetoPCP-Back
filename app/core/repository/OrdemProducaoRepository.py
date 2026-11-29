@@ -12,6 +12,30 @@ class OrdemProducaoRepository(BaseRepository[OrdemProducaoModel]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, OrdemProducaoModel)
 
+    # Filtros da tabela de ordens de producao, cada param tem o nome da coluna; params vazios ou desconhecidos sao ignorados
+    async def get_all(self, params: dict | None = None) -> Sequence[OrdemProducaoModel]:
+        params = {k: v for k, v in (params or {}).items() if v}
+        stmt = select(OrdemProducaoModel)
+
+        if "numero" in params:
+            stmt = stmt.where(OrdemProducaoModel.numero.icontains(params["numero"], autoescape=True))
+        if "pedido_numero" in params:
+            stmt = stmt.where(OrdemProducaoModel.pedido_numero.icontains(params["pedido_numero"], autoescape=True))
+        if "produto_codigo" in params:
+            stmt = stmt.where(OrdemProducaoModel.produto_codigo == params["produto_codigo"])
+        if "data_inicio_prevista" in params:
+            stmt = stmt.where(OrdemProducaoModel.data_inicio_prevista == date.fromisoformat(params["data_inicio_prevista"]))
+        if "data_fim_prevista" in params:
+            stmt = stmt.where(OrdemProducaoModel.data_fim_prevista == date.fromisoformat(params["data_fim_prevista"]))
+        # Varios valores vem separados por virgula (status=liberada,em_producao)
+        if "prioridade" in params:
+            stmt = stmt.where(OrdemProducaoModel.prioridade.in_(params["prioridade"].split(",")))
+        if "status" in params:
+            stmt = stmt.where(OrdemProducaoModel.status.in_(params["status"].split(",")))
+
+        result = await self.session.execute(stmt)
+        return result.scalars().all()
+
     # maior sequencia_programacao entre todas as ordens (None se a tabela estiver vazia)
     async def get_highest_sequencia_programacao(self) -> int | None:
         result = await self.session.execute(select(func.max(OrdemProducaoModel.sequencia_programacao)))
