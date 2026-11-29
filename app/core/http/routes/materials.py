@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.core.controller.MaterialController import MaterialController
 from app.core.controller.StockController import StockController
@@ -15,9 +15,10 @@ subrouter = APIRouter(
 # GET
 
 @subrouter.get("/all")
-async def get_all_material(session: SessionDep):
+async def get_all_material(session: SessionDep, request: Request):
     try:
-        tbl = await MaterialController(session).get_all()
+        qry_params = request.query_params
+        tbl = await MaterialController(session).get_all(qry_params)
     except Exception as e:
         await session.rollback()
         return ErrorView(message=str(e)).to_response()

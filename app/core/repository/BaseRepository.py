@@ -15,7 +15,7 @@ class BaseRepository(ABC, Generic[ModelType]):
         self.session = session
         self.model = model
 
-    async def get_all(self) -> Sequence[ModelType]:
+    async def get_all(self, params: dict | None = None) -> Sequence[ModelType]:
         result = await self.session.execute(select(self.model))
         return result.scalars().all()
 

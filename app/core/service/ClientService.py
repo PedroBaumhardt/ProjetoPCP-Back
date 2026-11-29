@@ -11,8 +11,8 @@ class ClientService(BaseService[ClienteModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(ClienteRepository(session))
 
-    async def get_all(self) -> list[dict]:
-        data = await self.repository.get_all()
+    async def get_all(self, params: dict | None = None) -> list[dict]:
+        data = await self.repository.get_all(params)
         dict_data = []
         for item in data:
             dict_data.append(item.to_dict())

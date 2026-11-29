@@ -13,8 +13,8 @@ class ProductService(BaseService[ProdutoModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(ProdutoRepository(session))
 
-    async def get_all(self) -> list[dict]:
-        data = await self.repository.get_all()
+    async def get_all(self, params: dict | None = None) -> list[dict]:
+        data = await self.repository.get_all(params)
         dict_data = []
         for item in data:
             dict_data.append(item.to_dict())

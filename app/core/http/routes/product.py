@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.core.controller.ProductController import ProductController
 from app.core.http.dependencies import SessionDep
@@ -12,9 +12,10 @@ subrouter = APIRouter(
 )
 
 @subrouter.get("/all")
-async def get_all_product(session: SessionDep):
+async def get_all_product(session: SessionDep, request: Request):
     try:
-        tbl = await ProductController(session).get_all()
+        qry_params = request.query_params
+        tbl = await ProductController(session).get_all(qry_params)
     except Exception as e:
         await session.rollback()
         return ErrorView(message=str(e)).to_response()
