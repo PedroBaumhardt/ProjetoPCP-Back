@@ -10,10 +10,16 @@ class TableField(BaseModel):
     value:  typing.Any
     type:   str | None = None
 
+    @model_validator(mode="after")
+    def _set_type(self) -> "TableField":
+        if self.type is None:
+            self.type = _get_type_name(self.value)
+        return self
+
     @field_serializer("type")
     def _serialize_type(self, type: str | None) -> str:
         if type is not None: return type
-        return _get_type_name(type)
+        return _get_type_name(self.value)
 
 class TableColumn(BaseModel):
     name:   str
@@ -31,17 +37,22 @@ class TableColumn(BaseModel):
     @field_serializer("type")
     def _serialize_type(self, ctype: str | None) -> str:
         if ctype is not None: return ctype
-        return typing.cast(str, self.values[0].type)
+        for item in self.values:
+            if item.value is not None:
+                return item.type or _get_type_name(item.value)
+        return _get_type_name(self.values[0].value) if self.values else "NoneType"
 
     @model_validator(mode="after")
     def _validate_values(self) -> "TableColumn":
         if len(self.values) == 0:
             raise ValueError("Table column must have at least one value")
 
-        expected_type = self.values[0].type
-        for value in self.values:
-            if value.type != expected_type:
-                raise ValueError("All values in a column must have the same type")
+        non_null_types = [v.type for v in self.values if v.value is not None]
+        if non_null_types:
+            expected_type = non_null_types[0]
+            for t in non_null_types:
+                if t != expected_type:
+                    raise ValueError("All values in a column must have the same type")
 
         return self
 
@@ -74,10 +85,10 @@ class Table(BaseModel):
 
         for key, column in dump["columns"].items():
             tbl["headers"][key] =  {
-                "type": column.type,
-                "label": column.label,
-                "hidden": column.hidden,
+                "type": column["type"],
+                "label": column["label"],
+                "hidden": column["hidden"],
             }
-            tbl["table"][key] = column.values
+            tbl["table"][key] = column["values"]
 
         return tbl
