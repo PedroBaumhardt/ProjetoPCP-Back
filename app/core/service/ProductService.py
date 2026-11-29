@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.model import ProdutoModel
 from app.core.repository import ProdutoRepository
 from app.core.service import BaseService
+from app.core.service.ProductStructureService import ProductStructureService
 
 
 class ProductService(BaseService[ProdutoModel]):
@@ -25,6 +26,12 @@ class ProductService(BaseService[ProdutoModel]):
         if not data:
             raise ValueError("Product not found")
         return data.to_dict()
+
+    async def get_structure(self, id: str) -> list[dict]:
+        if not await self.repository.get_by_id(uuid.UUID(id)):
+            raise ValueError("Product not found")
+        p_structure_service = ProductStructureService(self.repository.session)
+        return await p_structure_service.get_components_by_product_id(id)
 
     async def get_lote_minimo_by_code(self, codigo: str) -> int:
         lote_minimo = await self.repository.get_lote_minimo_by_code(codigo)

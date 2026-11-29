@@ -15,3 +15,7 @@ class ProductController(BaseController[ProductService]):
     async def get_by_id(self, id: str) -> dict:
         data = await self.service.get_by_id(id)
         return data
+
+    async def get_structure(self, id: str) -> list[dict]:
+        data = await self.service.get_structure(id)
+        return data
