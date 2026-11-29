@@ -7,16 +7,15 @@ def _get_type_name(value: typing.Any) -> str:
     return type(value).__name__
 
 
-# Column types understood by the frontend tables.
+# Tipos de coluna aceitos pelas tabelas do frontend
 ColumnType = typing.Literal["uuid", "text", "number", "currency", "ratio", "date", "list", "enum"]
 
 class HeaderColumn(BaseModel):
-    """Declared settings of one table column (see app/core/views/headers/)."""
     label:  str
     type:   ColumnType = "text"
     hidden: bool = False
 
-# Declared header of a table: { data_key: HeaderColumn }. Its order is the column order.
+# { chave: HeaderColumn }, a ordem das chaves e a ordem das colunas
 TableHeader = dict[str, HeaderColumn]
 
 class TableField(BaseModel):
@@ -57,7 +56,7 @@ class TableColumn(BaseModel):
 
     @model_validator(mode="after")
     def _validate_values(self) -> "TableColumn":
-        # A column with a declared type may be empty (table without rows).
+        # Coluna com tipo declarado pode ser vazia (tabela sem linhas)
         if len(self.values) == 0 and self.type is None:
             raise ValueError("Table column must have at least one value")
 
@@ -93,11 +92,7 @@ class Table(BaseModel):
 
     @classmethod
     def from_header(cls, data: list[dict[str, typing.Any]], header: TableHeader) -> "Table":
-        """
-        Build the table from a declared header instead of guessing it from the data.
-        Only the header's columns are returned, in its order, even when `data` is empty.
-        Keys of `data` not in the header are dropped; keys missing from a row become None.
-        """
+        # So as colunas do header, na ordem dele; chave ausente na linha vira None
         columns = {
             key: TableColumn(
                 name=key,

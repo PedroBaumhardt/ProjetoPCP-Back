@@ -1,6 +1,6 @@
 from app.core.schema.TableSchema import HeaderColumn as Col, TableHeader
 
-# GET /order/all — keys are PedidoModel.to_dict() keys.
+# Chaves do PedidoModel.to_dict()
 ORDER_HEADER: TableHeader = {
     "id":             Col(label="ID", type="uuid", hidden=True),
     "numero":         Col(label="Número"),

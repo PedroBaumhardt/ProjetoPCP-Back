@@ -11,10 +11,6 @@ class TableView(SuccessView):
     table: Table
 
     def __init__(self, message: str, data: list[dict[str, typing.Any]], header: TableHeader | None = None):
-        """
-        header: declared columns (see app/core/views/headers/). Without it, the
-        columns, labels and types are guessed from the data.
-        """
         super().__init__(message)
         if header is None:
             self.table = Table.from_dict_list(data)
