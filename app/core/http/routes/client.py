@@ -5,6 +5,7 @@ from app.core.http.dependencies import SessionDep
 from app.core.views.SuccessView import SuccessView
 from app.core.views.ErrorView import ErrorView
 from app.core.views.TableView import TableView
+from app.core.views.headers.client import CLIENT_HEADER
 
 subrouter = APIRouter(
     prefix="/client",
@@ -19,7 +20,7 @@ async def get_all_client(session: SessionDep, request: Request):
     except Exception as e:
         await session.rollback()
         return ErrorView(message=str(e)).to_response()
-    return TableView(data=tbl, message="Clientes carregados com sucesso").to_response()
+    return TableView(data=tbl, header=CLIENT_HEADER, message="Clientes carregados com sucesso").to_response()
 
 @subrouter.get("/{id}")
 async def get_client_by_id(session: SessionDep, id: str):
