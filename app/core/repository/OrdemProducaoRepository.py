@@ -37,18 +37,17 @@ class OrdemProducaoRepository(BaseRepository[OrdemProducaoModel]):
         if "status" in params:
             stmt = stmt.where(OrdemProducaoModel.status.in_(params["status"].split(",")))
 
-        if "order_by" in params:
-            stmt = self._order_by(stmt, params["order_by"])
+        stmt = self._order_by(stmt, params.get("order_by", ""))
 
         result = await self.session.execute(stmt)
         return result.scalars().all()
 
-    # order_by=coluna (crescente) ou -coluna (decrescente); coluna que nao existe e ignorada
+    # order_by=coluna (crescente) ou -coluna (decrescente); sem order_by ou com coluna que nao existe, segue a fila (sequencia_programacao)
     def _order_by(self, stmt, order_by: str):
         desc = order_by.startswith("-")
         nome = order_by.removeprefix("-")
         if nome not in OrdemProducaoModel.__table__.columns:
-            return stmt
+            desc, nome = False, "sequencia_programacao"
 
         coluna = getattr(OrdemProducaoModel, nome)
         if nome == "prioridade":
