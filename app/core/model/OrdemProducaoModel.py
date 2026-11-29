@@ -23,8 +23,7 @@ class OrdemProducaoModel(BaseModel):
         ),
     )
 
-    numero:                Mapped[str]            = mapped_column(String(20), unique=True, nullable=False,
-        server_default=text("gerar_codigo('OP-', 'ordens_producao_numero_seq', 4)"))
+    numero:                Mapped[str]            = mapped_column(String(20), unique=True, nullable=False, server_default=text("gerar_codigo('OP-', 'ordens_producao_numero_seq', 4)"))
     produto_codigo:        Mapped[str]            = mapped_column(String(10), ForeignKey("produtos.codigo"), nullable=False)
     pedido_numero:         Mapped[Optional[str]]  = mapped_column(String(20), ForeignKey("pedidos.numero"), nullable=True)
     prioridade:            Mapped[str]            = mapped_column(String(10), nullable=False)

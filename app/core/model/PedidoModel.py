@@ -16,8 +16,7 @@ if TYPE_CHECKING:
 class PedidoModel(BaseModel):
     __tablename__ = "pedidos"
 
-    numero:       Mapped[str]  = mapped_column(String(20), unique=True, nullable=False,
-        server_default=text("gerar_codigo('PED-', 'pedidos_numero_seq', 4)"))
+    numero:       Mapped[str]  = mapped_column(String(20), unique=True, nullable=False, server_default=text("gerar_codigo('PED-', 'pedidos_numero_seq', 4)"))
     cliente_id:   Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("clientes.id"), nullable=False)
     produto_codigo: Mapped[str] = mapped_column(String(10), ForeignKey("produtos.codigo"), nullable=False)
     quantidade:   Mapped[int]  = mapped_column(Integer, nullable=False)

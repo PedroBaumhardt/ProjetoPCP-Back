@@ -13,8 +13,7 @@ if TYPE_CHECKING:
 class ProdutoModel(BaseModel):
     __tablename__ = "produtos"
 
-    codigo:         Mapped[str]  = mapped_column(String(10), unique=True, nullable=False,
-        server_default=text("gerar_codigo('P', 'produtos_codigo_seq', 3)"))
+    codigo:         Mapped[str]  = mapped_column(String(10), unique=True, nullable=False, server_default=text("gerar_codigo('P', 'produtos_codigo_seq', 3)"))
     descricao:      Mapped[str]  = mapped_column(String(255), nullable=False)
     unidade_medida: Mapped[str]  = mapped_column(String(10), nullable=False)
     lote_minimo:    Mapped[int]  = mapped_column(Integer, nullable=False)
