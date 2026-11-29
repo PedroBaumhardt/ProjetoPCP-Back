@@ -5,6 +5,7 @@ from app.core.http.dependencies import SessionDep
 from app.core.views.SuccessView import SuccessView
 from app.core.views.ErrorView import ErrorView
 from app.core.views.TableView import TableView
+from app.core.views.headers.product import PRODUCT_HEADER
 
 subrouter = APIRouter(
     prefix="/product",
@@ -19,7 +20,7 @@ async def get_all_product(session: SessionDep, request: Request):
     except Exception as e:
         await session.rollback()
         return ErrorView(message=str(e)).to_response()
-    return TableView(data=tbl, message="Produtos carregados com sucesso").to_response()
+    return TableView(data=tbl, header=PRODUCT_HEADER, message="Produtos carregados com sucesso").to_response()
 
 @subrouter.get("/{id}")
 async def get_product_by_id(session: SessionDep, id: str):
