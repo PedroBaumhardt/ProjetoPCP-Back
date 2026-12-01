@@ -1,9 +1,10 @@
 [
-  {"codigo": "R01", "descricao": "Serra de fita", "tipo": "maquina", "capacidade_horas_dia": 16, "status": "disponivel"},
-  {"codigo": "R02", "descricao": "Torno CNC", "tipo": "maquina", "capacidade_horas_dia": 16, "status": "disponivel"},
-  {"codigo": "R03", "descricao": "Prensa hidraulica", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "manutencao"},
-  {"codigo": "R04", "descricao": "Cabine de pintura", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "disponivel"},
-  {"codigo": "R05", "descricao": "Bancada de montagem", "tipo": "posto_manual", "capacidade_horas_dia": 8, "status": "disponivel"},
-  {"codigo": "R06", "descricao": "Equipe de embalagem", "tipo": "equipe", "capacidade_horas_dia": 8.5, "status": "disponivel"},
-  {"codigo": "R07", "descricao": "Furadeira de coluna", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "inativo"}
+  {"codigo": "R01", "descricao": "Serra esquadrejadeira", "tipo": "maquina", "capacidade_horas_dia": 16, "status": "disponivel"},
+  {"codigo": "R02", "descricao": "Centro de usinagem CNC", "tipo": "maquina", "capacidade_horas_dia": 16, "status": "disponivel"},
+  {"codigo": "R03", "descricao": "Coladeira de bordas", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "disponivel"},
+  {"codigo": "R04", "descricao": "Lixadeira de cinta larga", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "manutencao"},
+  {"codigo": "R05", "descricao": "Cabine de pintura e verniz", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "disponivel"},
+  {"codigo": "R06", "descricao": "Bancada de montagem", "tipo": "posto_manual", "capacidade_horas_dia": 8, "status": "disponivel"},
+  {"codigo": "R07", "descricao": "Equipe de embalagem e expedicao", "tipo": "equipe", "capacidade_horas_dia": 8.5, "status": "disponivel"},
+  {"codigo": "R08", "descricao": "Tupia de mesa", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "inativo"}
 ]
