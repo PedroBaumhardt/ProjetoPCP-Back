@@ -25,7 +25,7 @@ class OrderService(BaseService[PedidoModel]):
     async def get_by_id(self, id: str) -> dict:
         data = await self.repository.get_by_id(uuid.UUID(id))
         if not data:
-            raise ValueError("Order not found")
+            raise ValueError("Pedido não encontrado")
         return data.to_dict()
 
     async def create(self,
@@ -67,6 +67,6 @@ class OrderService(BaseService[PedidoModel]):
     async def update_priority(self, id: str, priority: str) -> None:
         mdl = await self.repository.get_by_id(uuid.UUID(id))
         if not mdl:
-            raise ValueError("Order not found")
+            raise ValueError("Pedido não encontrado")
         mdl.prioridade = priority
         await self.repository.update(mdl)

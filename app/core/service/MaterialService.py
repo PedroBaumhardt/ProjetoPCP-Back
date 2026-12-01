@@ -21,5 +21,5 @@ class MaterialService(BaseService[MaterialModel]):
     async def get_by_id(self, id: str) -> dict:
         data = await self.repository.get_by_id(uuid.UUID(id))
         if not data:
-            raise ValueError("Material not found")
+            raise ValueError("Material não encontrado")
         return data.to_dict()

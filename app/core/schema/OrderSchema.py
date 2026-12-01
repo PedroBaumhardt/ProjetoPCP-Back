@@ -26,11 +26,11 @@ class OrderSchema(BaseModel):
     @classmethod
     def _validate_priority(cls, priority: int) -> int:
         if priority < 0 or priority > 2:
-            raise ValueError("Priority must be between 0 and 2")
+            raise ValueError("A prioridade deve estar entre 0 e 2")
         return priority
 
     @model_validator(mode="after")
     def _validate_dates(self):
         if self.delivery_date < self.order_date:
-            raise ValueError("Delivery date cannot be before order date")
+            raise ValueError("A data de entrega não pode ser anterior à data do pedido")
         return self

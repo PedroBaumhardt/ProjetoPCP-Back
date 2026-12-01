@@ -38,13 +38,13 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
     async def get_by_id(self, id: str) -> dict:
         data = await self.repository.get_by_id(uuid.UUID(id))
         if not data:
-            raise ValueError("Production order not found")
+            raise ValueError("Ordem de produção não encontrada")
         return data.to_dict()
 
     async def update_priority(self, id: str, priority: str) -> None:
         mdl = await self.repository.get_by_id(uuid.UUID(id))
         if not mdl:
-            raise ValueError("Production order not found")
+            raise ValueError("Ordem de produção não encontrada")
         mdl.prioridade = priority
         await self.repository.update(mdl)
 
@@ -68,7 +68,7 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         product_service = ProductService(self.repository.session)
         lote_minimo = await product_service.get_lote_minimo_by_code(produto_codigo)
         if quantidade_planejada < lote_minimo:
-            raise ValueError("Planned quantity is below the product's minimum batch size")
+            raise ValueError("A quantidade planejada é menor que o lote mínimo do produto")
 
         production_days = await self._get_prod_time_by_code_in_days(produto_codigo,
                                                                     product_service,
@@ -106,9 +106,9 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         mdl = await self.repository.get_by_id(id)
 
         if not mdl:
-            raise ValueError("Production order not found")
+            raise ValueError("Ordem de produção não encontrada")
         elif mdl.status != self._STATUS["ready"]:
-            raise ValueError("Production order is not in a valis state to start")
+            raise ValueError("A ordem de produção não está em um estado válido para iniciar")
 
         p_structure_service = ProductStructureService(self.repository.session)
         materials = await p_structure_service.get_material_quantities_with_product_code(mdl.produto_codigo)
@@ -125,9 +125,9 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         mdl = await self.repository.get_by_id(id)
 
         if not mdl:
-            raise ValueError("Production order not found")
+            raise ValueError("Ordem de produção não encontrada")
         elif mdl.status == self._STATUS["finished"]:
-            raise ValueError("Production order already finished")
+            raise ValueError("A ordem de produção já foi concluída")
 
         mdl.status = self._STATUS["cancelled"]
         location = await self._remove_from_sequence(mdl)
@@ -139,11 +139,11 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
 
         mdl = await self.repository.get_by_id(id)
         if mdl is None:
-            raise ValueError("Production order not found")
+            raise ValueError("Ordem de produção não encontrada")
         elif mdl.status != self._STATUS["in_progress"]:
-            raise ValueError("Production order is not in progress")
+            raise ValueError("A ordem de produção não está em produção")
         elif mdl.quantidade_produzida >= mdl.quantidade_planejada:
-            raise ValueError("Production order already reached its planned quantity")
+            raise ValueError("A ordem de produção já atingiu a quantidade planejada")
 
         product_service = ProductService(self.repository.session)
         lote = await product_service.get_lote_minimo_by_code(mdl.produto_codigo)
@@ -179,15 +179,15 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
         id = uuid.UUID(id)
 
         if new_seq_number < 0:
-            raise ValueError("Sequence number can't be negative")
+            raise ValueError("O número de sequência não pode ser negativo")
 
         mdl = await self.repository.get_by_id(id)
         if mdl is None:
-            raise ValueError("Production order not found")
+            raise ValueError("Ordem de produção não encontrada")
         elif mdl.status != self._STATUS["ready"]:
-            raise ValueError("Production order is not in a valid state to change sequence")
+            raise ValueError("A ordem de produção não está em um estado válido para mudar de sequência")
         elif mdl.sequencia_programacao < 0:
-            raise ValueError("Production order is not in the sequence")
+            raise ValueError("A ordem de produção não está na fila")
 
         mdl_at_location = await self.repository.get_by_sequence_num(new_seq_number)
         if mdl_at_location is not None:
@@ -245,7 +245,7 @@ class ProductionOrderService(BaseService[OrdemProducaoModel]):
 
         since_query = since
         if since < 0:
-            raise KeyError("Cant calc dates with negative sequence")
+            raise KeyError("Não é possível calcular datas com sequência negativa")
         elif since > 0:
             since_query -= 1 # Faz a query buscando 1 anterior para usar de ponto de partida nos calculos
 

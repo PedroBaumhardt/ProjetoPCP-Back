@@ -26,11 +26,11 @@ class AuthService(BaseService[UserModel]):
         usr = await self.repository.get_by_email(email)
 
         if usr is None:
-            raise ValueError("User not found")
+            raise ValueError("Usuário não encontrado")
 
         pass_is_correct = self._phash.verify(password, usr.hashpw)
         if not pass_is_correct:
-            raise ValueError("Invalid password")
+            raise ValueError("Senha inválida")
 
         return await self._build_token(usr)
 
@@ -38,7 +38,7 @@ class AuthService(BaseService[UserModel]):
         usr = await self.repository.get_by_email(email)
 
         if usr is not None:
-            raise ValueError("User already exists")
+            raise ValueError("Usuário já existe")
 
         hashpw = self._phash.hash(password)
         new_user = UserModel(email=email, hashpw=hashpw)

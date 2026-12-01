@@ -58,14 +58,14 @@ class TableColumn(BaseModel):
     def _validate_values(self) -> "TableColumn":
         # Coluna com tipo declarado pode ser vazia (tabela sem linhas)
         if len(self.values) == 0 and self.type is None:
-            raise ValueError("Table column must have at least one value")
+            raise ValueError("A coluna da tabela deve ter ao menos um valor")
 
         non_null_types = [v.type for v in self.values if v.value is not None]
         if non_null_types:
             expected_type = non_null_types[0]
             for t in non_null_types:
                 if t != expected_type:
-                    raise ValueError("All values in a column must have the same type")
+                    raise ValueError("Todos os valores de uma coluna devem ter o mesmo tipo")
 
         return self
 

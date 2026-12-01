@@ -17,5 +17,5 @@ class ProductionOrderSchema(BaseModel):
     @classmethod
     def _validate_priority(cls, priority: int) -> int:
         if priority < 0 or priority > 2:
-            raise ValueError("Priority must be between 0 and 2")
+            raise ValueError("A prioridade deve estar entre 0 e 2")
         return priority

@@ -8,5 +8,5 @@ class SequenceNumberSchema(BaseModel):
     @classmethod
     def validate_sequence_number(cls, value):
         if value < 0:
-            raise ValueError("Sequence number must be a positive integer")
+            raise ValueError("O número de sequência deve ser um inteiro positivo")
         return value

@@ -23,7 +23,7 @@ class ProductStructureService(BaseService[EstruturaProdutoModel]):
     async def get_by_id(self, id: str) -> dict:
         data = await self.repository.get_by_id(uuid.UUID(id))
         if not data:
-            raise ValueError("Product structure not found")
+            raise ValueError("Estrutura do produto não encontrada")
         return data.to_dict()
 
     # Componentes da estrutura do produto, um por linha; produto sem estrutura retorna lista vazia
@@ -50,7 +50,7 @@ class ProductStructureService(BaseService[EstruturaProdutoModel]):
         # Soma caso o material apareça mais de uma vez na estrutura
         mdl = await self.repository.get_by_product_code(product_code)
         if mdl is None:
-            raise ValueError("Product structure not found")
+            raise ValueError("Estrutura do produto não encontrada")
 
         quantities: dict[str, float] = {}
         for item in mdl.componentes:

@@ -21,5 +21,5 @@ class ResourceService(BaseService[RecursoModel]):
     async def get_by_id(self, id: str) -> dict:
         data = await self.repository.get_by_id(uuid.UUID(id))
         if not data:
-            raise ValueError("Resource not found")
+            raise ValueError("Recurso não encontrado")
         return data.to_dict()
