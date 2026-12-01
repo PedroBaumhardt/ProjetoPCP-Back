@@ -57,13 +57,42 @@ app/
 
 ## Subindo o projeto
 
-### 1. Dependências
+### Docker (recomendado)
+
+Requer apenas Docker instalado. Sobe o banco, a API e o frontend juntos:
+
+```bash
+# Clone o frontend dentro do repositório do backend
+git clone https://github.com/PedroBaumhardt/ProjetoPCP-Front.git frontend
+
+# Inicia tudo
+docker compose up -d --build
+```
+
+| Serviço  | Endereço              |
+| -------- | --------------------- |
+| Frontend | http://localhost:5173 |
+| API      | http://localhost:8000 |
+| Banco    | localhost:5432        |
+
+Outros comandos:
+
+```bash
+docker compose logs -f api         # acompanha logs da API
+docker compose logs -f frontend    # acompanha logs do frontend
+docker compose down                # para (banco mantido)
+docker compose down -v             # para e apaga o banco
+```
+
+### Local (sem Docker)
+
+#### 1. Dependências
 
 ```bash
 uv sync
 ```
 
-### 2. Variáveis de ambiente
+#### 2. Variáveis de ambiente
 
 ```bash
 cp .env.example .env
@@ -81,19 +110,19 @@ SQLALCHEMY_DEBUG=True
 
 > Troque `JWT_SECRET` em qualquer ambiente que não seja local.
 
-### 3. Banco de dados
+#### 3. Banco de dados
 
 ```bash
 docker compose -f dev/docker-compose.yml up -d
 ```
 
-### 4. Migrations
+#### 4. Migrations
 
 ```bash
 uv run alembic upgrade head
 ```
 
-### 5. API
+#### 5. API
 
 ```bash
 uv run uvicorn app.cmd.api.entrypoint:app --reload
@@ -101,6 +130,8 @@ uv run uvicorn app.cmd.api.entrypoint:app --reload
 
 - Docs interativas em `http://localhost:8000/docs`.
 - Postman Collection pronta para importação em `FastAPI_PCP.postman_collection.json`.
+
+Para o frontend, siga as instruções em [frontend/README.md](frontend/README.md).
 
 ---
 
