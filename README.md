@@ -63,7 +63,7 @@ Requer apenas Docker instalado. Sobe o banco, a API e o frontend juntos:
 
 ```bash
 # Clone o frontend dentro do repositório do backend
-git clone https://github.com/PedroBaumhardt/ProjetoPCP-Front.git frontend
+git clone https://github.com/ViniciusKobs/ProjetoPCP-Front.git frontend
 
 # Inicia tudo
 docker compose up -d --build
